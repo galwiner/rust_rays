@@ -47,23 +47,4 @@ impl Camera {
             pixel_delta_v,
         }
     }
-
-    // Generates a ray for a given pixel coordinate (i, j).
-    pub fn get_ray(&self, i: u32, j: u32) -> Ray {
-        let pixel_center =
-            self.pixel00_loc + (i as f64 * self.pixel_delta_u) + (j as f64 * self.pixel_delta_v);
-        let ray_direction = pixel_center - self.camera_center;
-        Ray::new(self.camera_center, ray_direction)
-    }
-
-    // Computes the color of a ray.
-    pub fn ray_color(&self, r: &Ray) -> Color {
-        let unit_direction = r.direction.normalize();
-        let a = 0.5 * (unit_direction.y + 1.0);
-
-        let white = Color::new(1.0, 1.0, 1.0);
-        let blue = Color::new(0.5, 0.7, 1.0);
-
-        (1.0 - a) * white + a * blue
-    }
 }
