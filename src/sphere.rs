@@ -1,23 +1,36 @@
 use crate::hittable::{HitRecord, Hittable};
+use crate::material::Material;
 use crate::ray::Ray;
 use glam::DVec3;
 
-pub struct Sphere {
+/// A sphere object that can be placed in the scene.
+/// It is generic over any type `M` that implements the `Material` trait.
+pub struct Sphere<M: Material> {
     center: DVec3,
     radius: f64,
+    mat: M,
 }
 
-impl Sphere {
-    pub fn new(center: DVec3, radius: f64) -> Self {
+impl<M: Material> Sphere<M> {
+    /// Creates a new sphere.
+    ///
+    // # Arguments
+    /// * `center` - The center point of the sphere.
+    /// * `radius` - The radius of the sphere.
+    /// * `mat` - The material of the sphere.
+    pub fn new(center: DVec3, radius: f64, mat: M) -> Self {
         Self {
             center,
             radius: radius.max(0.0),
+            mat,
         }
     }
 }
 
-impl Hittable for Sphere {
-    fn hit(&self, r: &Ray, ray_tmin: f64, ray_tmax: f64) -> Option<HitRecord> {
+/// Implementation of the `Hittable` trait for the `Sphere`.
+/// This allows the sphere to be part of the `HittableList`.
+impl<M: Material + Send + Sync> Hittable for Sphere<M> {
+    fn hit<'a>(&'a self, r: &Ray, ray_tmin: f64, ray_tmax: f64) -> Option<HitRecord<'a>> {
         let oc = self.center - r.origin;
         let a = r.direction.length_squared();
         let h = r.direction.dot(oc);
@@ -54,6 +67,7 @@ impl Hittable for Sphere {
             normal,
             t,
             front_face,
+            mat: &self.mat, // Pass a reference to the sphere's material.
         })
     }
 }
