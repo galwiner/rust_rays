@@ -116,7 +116,7 @@ impl Camera {
     }
 }
 
-// Computes the color of a ray with diffuse reflection.
+// Computes the color of a ray with Lambertian reflection.
 fn ray_color(r: &Ray, world: &dyn Hittable, depth: u32) -> Color {
     // If we've exceeded the ray bounce limit, no more light is gathered.
     if depth <= 0 {
@@ -125,8 +125,16 @@ fn ray_color(r: &Ray, world: &dyn Hittable, depth: u32) -> Color {
 
     // Use a small t_min (0.001) to avoid "shadow acne"
     if let Some(rec) = world.hit(r, 0.001, f64::INFINITY) {
-        let target = rec.p + rec.normal + random_unit_vector();
-        let scattered_ray = Ray::new(rec.p, target - rec.p);
+        // --- LAMBERTIAN REFLECTION ---
+        // This is the more physically accurate Lambertian model.
+        let direction = random_on_hemisphere(&rec.normal);
+
+        // --- SIMPLE DIFFUSE REFLECTION (Commented Out) ---
+        // This is the simpler model we used before. To switch back,
+        // comment out the line above and uncomment the one below.
+        // let direction = rec.normal + random_unit_vector();
+
+        let scattered_ray = Ray::new(rec.p, direction);
         return 0.5 * ray_color(&scattered_ray, world, depth - 1);
     }
 
@@ -156,6 +164,17 @@ fn random_in_unit_sphere() -> DVec3 {
 
 fn random_unit_vector() -> DVec3 {
     random_in_unit_sphere().normalize()
+}
+
+// Generates a random vector on the hemisphere aligned with the given normal.
+fn random_on_hemisphere(normal: &DVec3) -> DVec3 {
+    let on_unit_sphere = random_unit_vector();
+    // If the random vector is in the same hemisphere as the normal, use it. Otherwise, invert it.
+    if on_unit_sphere.dot(*normal) > 0.0 {
+        on_unit_sphere
+    } else {
+        -on_unit_sphere
+    }
 }
 
 // Returns the byte representation of a single pixel's color.

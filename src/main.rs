@@ -10,7 +10,7 @@ fn main() {
     let image_width: u32 = 800;
     let image_height = ((image_width as f64 / aspect_ratio) as u32).max(1);
     let samples_per_pixel = 100;
-    let max_depth = 10;
+    let max_depth = 50;
 
     // World
     let mut world = HittableList::new();
