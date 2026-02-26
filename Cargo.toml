@@ -1,7 +1,8 @@
 [package]
 name = "rust_rays"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
 
 [dependencies]
-glam = "0.32.0"
+glam = "0.24.1"
+rand = "0.8.5"
