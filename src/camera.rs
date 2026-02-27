@@ -6,12 +6,15 @@ use rand::Rng;
 
 pub type Color = DVec3;
 
-// Represents a fully configurable camera.
+// Represents a fully configurable camera with depth of field.
 pub struct Camera {
     origin: DVec3,
     lower_left_corner: DVec3,
     horizontal: DVec3,
     vertical: DVec3,
+    u: DVec3,
+    v: DVec3,
+    lens_radius: f64,
     image_width: u32,
     image_height: u32,
     samples_per_pixel: u32,
@@ -26,6 +29,8 @@ impl Camera {
         vup: DVec3,
         vfov: f64, // vertical field-of-view in degrees
         aspect_ratio: f64,
+        aperture: f64,
+        focus_dist: f64,
         image_width: u32,
         image_height: u32,
         samples_per_pixel: u32,
@@ -42,15 +47,20 @@ impl Camera {
         let v = w.cross(u);
 
         let origin = lookfrom;
-        let horizontal = viewport_width * u;
-        let vertical = viewport_height * v;
-        let lower_left_corner = origin - horizontal / 2.0 - vertical / 2.0 - w;
+        let horizontal = focus_dist * viewport_width * u;
+        let vertical = focus_dist * viewport_height * v;
+        let lower_left_corner = origin - horizontal / 2.0 - vertical / 2.0 - focus_dist * w;
+
+        let lens_radius = aperture / 2.0;
 
         Self {
             origin,
             lower_left_corner,
             horizontal,
             vertical,
+            u,
+            v,
+            lens_radius,
             image_width,
             image_height,
             samples_per_pixel,
@@ -81,11 +91,14 @@ impl Camera {
         buffer
     }
 
-    // Gets a ray from the camera for a given viewport coordinate (u, v).
-    fn get_ray(&self, u: f64, v: f64) -> Ray {
+    // Gets a ray from the camera for a given viewport coordinate (s, t).
+    fn get_ray(&self, s: f64, t: f64) -> Ray {
+        let rd = self.lens_radius * random_in_unit_disk();
+        let offset = self.u * rd.x + self.v * rd.y;
+
         Ray::new(
-            self.origin,
-            self.lower_left_corner + u * self.horizontal + v * self.vertical - self.origin,
+            self.origin + offset,
+            self.lower_left_corner + s * self.horizontal + t * self.vertical - self.origin - offset,
         )
     }
 }
@@ -135,4 +148,15 @@ fn write_color(pixel_color: Color, samples_per_pixel: u32) -> Vec<u8> {
     let ib = (256.0 * b.clamp(0.0, 0.999)) as i32;
 
     format!("{} {} {}\n", ir, ig, ib).into_bytes()
+}
+
+// Generates a random vector inside a unit disk (for depth of field).
+fn random_in_unit_disk() -> DVec3 {
+    let mut rng = rand::thread_rng();
+    loop {
+        let p = DVec3::new(rng.gen_range(-1.0..1.0), rng.gen_range(-1.0..1.0), 0.0);
+        if p.length_squared() < 1.0 {
+            return p;
+        }
+    }
 }

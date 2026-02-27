@@ -2,7 +2,6 @@ use glam::DVec3;
 use rand::Rng;
 use rust_rays::{
     camera::Camera,
-    hittable::Hittable,
     hittable_list::HittableList,
     material::{Dielectric, Lambertian, Metal},
     sphere::Sphere,
@@ -15,8 +14,8 @@ fn main() {
     let aspect_ratio = 16.0 / 9.0;
     let image_width: u32 = 1200;
     let image_height = ((image_width as f64 / aspect_ratio) as u32).max(1);
-    let samples_per_pixel = 500;
-    let max_depth = 50;
+    let samples_per_pixel = 100;
+    let max_depth = 10;
 
     // World
     let mut world = HittableList::new();
@@ -88,13 +87,21 @@ fn main() {
         material3,
     )));
 
-    // Camera
+    // Camera setup for depth of field
+    let lookfrom = DVec3::new(13.0, 2.0, 3.0);
+    let lookat = DVec3::new(0.0, 0.0, 0.0);
+    let vup = DVec3::new(0.0, 1.0, 0.0);
+    let dist_to_focus = 10.0;
+    let aperture = 0.1;
+
     let cam = Camera::new(
-        DVec3::new(13.0, 2.0, 3.0), // lookfrom
-        DVec3::new(0.0, 0.0, 0.0),  // lookat
-        DVec3::new(0.0, 1.0, 0.0),  // vup
-        20.0,                       // vfov
+        lookfrom,
+        lookat,
+        vup,
+        60.0,
         aspect_ratio,
+        aperture,
+        dist_to_focus,
         image_width,
         image_height,
         samples_per_pixel,
@@ -102,7 +109,7 @@ fn main() {
     );
 
     // Render
-    eprintln!("Rendering final random scene...");
+    eprintln!("Rendering final random scene with depth of field...");
     let start = Instant::now();
     let image_bytes = cam.render(&world);
     let duration = start.elapsed();
