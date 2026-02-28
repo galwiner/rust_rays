@@ -61,13 +61,17 @@ pub fn App() -> impl IntoView {
 
                     if (center - DVec3::new(4.0, 0.2, 0.0)).length() > 0.9 {
                         if choose_mat < 0.6 {
+                            // Diffuse - these will move!
                             let albedo = DVec3::new(rng.gen(), rng.gen(), rng.gen());
-                            world.add(Box::new(Sphere::new(
+                            let center2 = center + DVec3::new(0.0, rng.gen_range(0.0..2.5), 0.0);
+                            world.add(Box::new(Sphere::new_moving(
                                 center,
+                                center2,
                                 0.2,
                                 Lambertian::new(albedo),
                             )));
                         } else if choose_mat < 0.85 {
+                            // Metal - static
                             let albedo = DVec3::new(
                                 rng.gen_range(0.5..1.0),
                                 rng.gen_range(0.5..1.0),
@@ -79,6 +83,7 @@ pub fn App() -> impl IntoView {
                                 Metal::new(albedo, metal_fuzz.get_untracked()),
                             )));
                         } else {
+                            // Glass - static
                             world.add(Box::new(Sphere::new(
                                 center,
                                 0.2,

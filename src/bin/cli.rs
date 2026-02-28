@@ -12,7 +12,7 @@ use std::time::Instant;
 fn main() {
     // Image
     let aspect_ratio = 16.0 / 9.0;
-    let image_width: u32 = 1200;
+    let image_width: u32 = 800;
     let image_height = ((image_width as f64 / aspect_ratio) as u32).max(1);
     let samples_per_pixel = 100;
     let max_depth = 10;
@@ -44,7 +44,8 @@ fn main() {
                     // Diffuse
                     let albedo = DVec3::new(rng.gen(), rng.gen(), rng.gen())
                         * DVec3::new(rng.gen(), rng.gen(), rng.gen());
-                    let sphere = Sphere::new(center, 0.2, Lambertian::new(albedo));
+                    let center2 = center + DVec3::new(0.0, rng.gen_range(0.0..0.5), 0.0);
+                    let sphere = Sphere::new_moving(center, center2, 0.2, Lambertian::new(albedo));
                     world.add(Box::new(sphere));
                 } else if choose_mat < 0.95 {
                     // Metal
@@ -98,7 +99,7 @@ fn main() {
         lookfrom,
         lookat,
         vup,
-        60.0,
+        20.0,
         aspect_ratio,
         aperture,
         dist_to_focus,

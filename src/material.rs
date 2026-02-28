@@ -22,7 +22,7 @@ impl Lambertian {
 }
 
 impl Material for Lambertian {
-    fn scatter(&self, _r_in: &Ray, rec: &HitRecord) -> Option<(Color, Ray)> {
+    fn scatter(&self, r_in: &Ray, rec: &HitRecord) -> Option<(Color, Ray)> {
         let mut scatter_direction = rec.normal + random_unit_vector();
 
         // Catch degenerate scatter direction
@@ -30,7 +30,7 @@ impl Material for Lambertian {
             scatter_direction = rec.normal;
         }
 
-        let scattered = Ray::new(rec.p, scatter_direction);
+        let scattered = Ray::new(rec.p, scatter_direction, r_in.time);
         Some((self.albedo, scattered))
     }
 }
@@ -53,7 +53,11 @@ impl Metal {
 impl Material for Metal {
     fn scatter(&self, r_in: &Ray, rec: &HitRecord) -> Option<(Color, Ray)> {
         let reflected = reflect(r_in.direction.normalize(), rec.normal);
-        let scattered = Ray::new(rec.p, reflected + self.fuzz * random_unit_vector());
+        let scattered = Ray::new(
+            rec.p,
+            reflected + self.fuzz * random_unit_vector(),
+            r_in.time,
+        );
 
         // Absorb rays that reflect below the surface
         if scattered.direction.dot(rec.normal) > 0.0 {
@@ -104,7 +108,7 @@ impl Material for Dielectric {
                 refract(unit_direction, rec.normal, refraction_ratio)
             };
 
-        let scattered = Ray::new(rec.p, direction);
+        let scattered = Ray::new(rec.p, direction, r_in.time);
         Some((attenuation, scattered))
     }
 }
