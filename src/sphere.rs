@@ -1,10 +1,9 @@
+use crate::aabb::Aabb;
 use crate::hittable::{HitRecord, Hittable};
 use crate::material::Material;
 use crate::ray::Ray;
 use glam::DVec3;
 
-/// A sphere object that can be placed in the scene.
-/// It is generic over any type `M` that implements the `Material` trait.
 pub struct Sphere<M: Material> {
     center: DVec3,
     center_vec: DVec3,
@@ -13,12 +12,6 @@ pub struct Sphere<M: Material> {
 }
 
 impl<M: Material> Sphere<M> {
-    /// Creates a new static sphere.
-    ///
-    // # Arguments
-    /// * `center` - The center point of the sphere.
-    /// * `radius` - The radius of the sphere.
-    /// * `mat` - The material of the sphere.
     pub fn new(center: DVec3, radius: f64, mat: M) -> Self {
         Self {
             center,
@@ -28,7 +21,6 @@ impl<M: Material> Sphere<M> {
         }
     }
 
-    /// Creates a new moving sphere.
     pub fn new_moving(center1: DVec3, center2: DVec3, radius: f64, mat: M) -> Self {
         Self {
             center: center1,
@@ -38,14 +30,11 @@ impl<M: Material> Sphere<M> {
         }
     }
 
-    /// Calculates the position of the sphere at a specific time.
     fn current_center(&self, time: f64) -> DVec3 {
         self.center + time * self.center_vec
     }
 }
 
-/// Implementation of the `Hittable` trait for the `Sphere`.
-/// This allows the sphere to be part of the `HittableList`.
 impl<M: Material + Send + Sync> Hittable for Sphere<M> {
     fn hit<'a>(&'a self, r: &Ray, ray_tmin: f64, ray_tmax: f64) -> Option<HitRecord<'a>> {
         let current_center = self.current_center(r.time);
@@ -62,7 +51,6 @@ impl<M: Material + Send + Sync> Hittable for Sphere<M> {
 
         let sqrtd = discriminant.sqrt();
 
-        // Find the nearest root that lies in the acceptable range.
         let mut root = (h - sqrtd) / a;
         if root <= ray_tmin || root >= ray_tmax {
             root = (h + sqrtd) / a;
@@ -86,7 +74,19 @@ impl<M: Material + Send + Sync> Hittable for Sphere<M> {
             normal,
             t,
             front_face,
-            mat: &self.mat, // Pass a reference to the sphere's material.
+            mat: &self.mat,
         })
+    }
+
+    fn bounding_box(&self, time0: f64, time1: f64) -> Option<Aabb> {
+        let box0 = Aabb::new(
+            self.current_center(time0) - DVec3::splat(self.radius),
+            self.current_center(time0) + DVec3::splat(self.radius),
+        );
+        let box1 = Aabb::new(
+            self.current_center(time1) - DVec3::splat(self.radius),
+            self.current_center(time1) + DVec3::splat(self.radius),
+        );
+        Some(Aabb::surrounding_box(&box0, &box1))
     }
 }

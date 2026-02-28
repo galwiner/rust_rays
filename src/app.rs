@@ -140,9 +140,10 @@ pub fn App() -> impl IntoView {
             context.clear_rect(0.0, 0.0, width as f64, height as f64);
 
             // Render loop: one scanline at a time
+            let bvh = crate::bvh::BvhNode::build(world.into_objects(), 0.0, 1.0);
             for j in (0..height).rev() {
                 // Compute the colors for this specific scanline
-                let rgba_data = cam.render_scanline_rgba(&world, j);
+                let rgba_data = cam.render_scanline_rgba(&*bvh, j);
 
                 let clamped = Clamped(rgba_data.as_slice());
                 let image_data =

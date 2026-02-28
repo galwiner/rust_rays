@@ -12,7 +12,7 @@ use std::time::Instant;
 fn main() {
     // Image
     let aspect_ratio = 16.0 / 9.0;
-    let image_width: u32 = 800;
+    let image_width: u32 = 1200;
     let image_height = ((image_width as f64 / aspect_ratio) as u32).max(1);
     let samples_per_pixel = 100;
     let max_depth = 10;
@@ -112,7 +112,8 @@ fn main() {
     // Render
     eprintln!("Rendering final random scene with depth of field...");
     let start = Instant::now();
-    let image_bytes = cam.render(&world);
+    let bvh = rust_rays::bvh::BvhNode::build(world.into_objects(), 0.0, 1.0);
+    let image_bytes = cam.render(&*bvh);
     let duration = start.elapsed();
 
     io::stdout().write_all(&image_bytes).unwrap();

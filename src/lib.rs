@@ -1,3 +1,5 @@
+pub mod aabb;
+pub mod bvh;
 pub mod app;
 pub mod camera;
 pub mod hittable;
