@@ -68,10 +68,9 @@ impl Camera {
         }
     }
 
-    // Renders the scene and returns the image data as a Vec<u8>.
-    pub fn render(&self, world: &dyn Hittable) -> Vec<u8> {
-        let mut buffer =
-            format!("P3\n{} {}\n255\n", self.image_width, self.image_height).into_bytes();
+    // Core rendering loop: calculates and returns a flat list of RGB pixels.
+    pub fn render_pixels(&self, world: &dyn Hittable) -> Vec<[u8; 3]> {
+        let mut pixels = Vec::with_capacity((self.image_width * self.image_height) as usize);
 
         for j in (0..self.image_height).rev() {
             eprint!("\rScanlines remaining: {} ", j);
@@ -83,11 +82,57 @@ impl Camera {
                     let r = self.get_ray(u, v);
                     pixel_color += ray_color(&r, world, self.max_depth);
                 }
-                let color_bytes = write_color(pixel_color, self.samples_per_pixel);
-                buffer.extend_from_slice(&color_bytes);
+                pixels.push(get_color_bytes(pixel_color, self.samples_per_pixel));
             }
         }
         eprintln!("\nDone.                 ");
+        pixels
+    }
+
+    // Formats the pixels as a PPM image (for the CLI).
+    pub fn render(&self, world: &dyn Hittable) -> Vec<u8> {
+        let pixels = self.render_pixels(world);
+        let mut buffer =
+            format!("P3\n{} {}\n255\n", self.image_width, self.image_height).into_bytes();
+
+        for p in pixels {
+            buffer.extend_from_slice(format!("{} {} {}\n", p[0], p[1], p[2]).as_bytes());
+        }
+        buffer
+    }
+
+    // Formats the pixels as a flat RGBA array (for the Web/Canvas).
+    pub fn render_rgba(&self, world: &dyn Hittable) -> Vec<u8> {
+        let pixels = self.render_pixels(world);
+        let mut buffer = Vec::with_capacity(pixels.len() * 4);
+
+        for p in pixels {
+            buffer.push(p[0]); // R
+            buffer.push(p[1]); // G
+            buffer.push(p[2]); // B
+            buffer.push(255); // A (fully opaque)
+        }
+        buffer
+    }
+
+    // Renders a single scanline (row) and returns it as a flat RGBA array.
+    pub fn render_scanline_rgba(&self, world: &dyn Hittable, j: u32) -> Vec<u8> {
+        let mut buffer = Vec::with_capacity((self.image_width * 4) as usize);
+
+        for i in 0..self.image_width {
+            let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+            for _ in 0..self.samples_per_pixel {
+                let u = (i as f64 + rand::random::<f64>()) / (self.image_width - 1) as f64;
+                let v = (j as f64 + rand::random::<f64>()) / (self.image_height - 1) as f64;
+                let r = self.get_ray(u, v);
+                pixel_color += ray_color(&r, world, self.max_depth);
+            }
+            let p = get_color_bytes(pixel_color, self.samples_per_pixel);
+            buffer.push(p[0]); // R
+            buffer.push(p[1]); // G
+            buffer.push(p[2]); // B
+            buffer.push(255); // A (fully opaque)
+        }
         buffer
     }
 
@@ -132,22 +177,20 @@ fn ray_color(r: &Ray, world: &dyn Hittable, depth: u32) -> Color {
     (1.0 - a) * white + a * blue
 }
 
-// Returns the byte representation of a single pixel's color.
-fn write_color(pixel_color: Color, samples_per_pixel: u32) -> Vec<u8> {
+// Converts a float color into 3 bytes (RGB), applying gamma correction.
+fn get_color_bytes(pixel_color: Color, samples_per_pixel: u32) -> [u8; 3] {
     let scale = 1.0 / samples_per_pixel as f64;
     let scaled_color = pixel_color * scale;
 
-    // Apply a simple gamma correction (gamma = 2.0)
     let r = scaled_color.x.sqrt();
     let g = scaled_color.y.sqrt();
     let b = scaled_color.z.sqrt();
 
-    // Clamp values to the expected [0, 255] range
-    let ir = (256.0 * r.clamp(0.0, 0.999)) as i32;
-    let ig = (256.0 * g.clamp(0.0, 0.999)) as i32;
-    let ib = (256.0 * b.clamp(0.0, 0.999)) as i32;
-
-    format!("{} {} {}\n", ir, ig, ib).into_bytes()
+    [
+        (256.0 * r.clamp(0.0, 0.999)) as u8,
+        (256.0 * g.clamp(0.0, 0.999)) as u8,
+        (256.0 * b.clamp(0.0, 0.999)) as u8,
+    ]
 }
 
 // Generates a random vector inside a unit disk (for depth of field).
