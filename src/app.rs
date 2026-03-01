@@ -46,7 +46,7 @@ pub fn App() -> impl IntoView {
             world.add(Box::new(Sphere::new(
                 DVec3::new(0.0, -1000.0, 0.0),
                 1000.0,
-                Lambertian::new(DVec3::new(0.5, 0.5, 0.5)),
+                Lambertian::from_color(DVec3::new(0.5, 0.5, 0.5)),
             )));
 
             // 25 Random Spheres
@@ -68,7 +68,7 @@ pub fn App() -> impl IntoView {
                                 center,
                                 center2,
                                 0.2,
-                                Lambertian::new(albedo),
+                                Lambertian::from_color(albedo),
                             )));
                         } else if choose_mat < 0.85 {
                             // Metal - static
@@ -103,7 +103,7 @@ pub fn App() -> impl IntoView {
             world.add(Box::new(Sphere::new(
                 DVec3::new(-4.0, 1.0, 0.0),
                 1.0,
-                Lambertian::new(DVec3::new(0.4, 0.2, 0.1)),
+                Lambertian::from_color(DVec3::new(0.4, 0.2, 0.1)),
             )));
             world.add(Box::new(Sphere::new(
                 DVec3::new(4.0, 1.0, 0.0),

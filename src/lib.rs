@@ -1,3 +1,7 @@
+pub mod scenes;
+
+pub mod texture;
+
 pub mod aabb;
 pub mod bvh;
 pub mod app;

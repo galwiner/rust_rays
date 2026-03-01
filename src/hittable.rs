@@ -7,6 +7,8 @@ pub struct HitRecord<'mat> {
     pub p: DVec3,
     pub normal: DVec3,
     pub t: f64,
+    pub u: f64,
+    pub v: f64,
     pub front_face: bool,
     pub mat: &'mat dyn Material,
 }

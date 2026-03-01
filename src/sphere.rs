@@ -18,6 +18,8 @@ impl<M: Material> Sphere<M> {
             center_vec: DVec3::new(0.0, 0.0, 0.0),
             radius: radius.max(0.0),
             mat,
+            
+            
         }
     }
 
@@ -27,6 +29,8 @@ impl<M: Material> Sphere<M> {
             center_vec: center2 - center1,
             radius: radius.max(0.0),
             mat,
+            
+            
         }
     }
 
@@ -73,8 +77,14 @@ impl<M: Material + Send + Sync> Hittable for Sphere<M> {
             p,
             normal,
             t,
+            
+            
+            u: 0.0,
+            v: 0.0,
             front_face,
             mat: &self.mat,
+            
+            
         })
     }
 

@@ -1,6 +1,8 @@
 use crate::hittable::Hittable;
 
 use crate::ray::Ray;
+use rayon::prelude::*;
+
 use glam::DVec3;
 use rand::Rng;
 
@@ -69,28 +71,31 @@ impl Camera {
     }
 
     // Core rendering loop: calculates and returns a flat list of RGB pixels.
-    pub fn render_pixels(&self, world: &dyn Hittable) -> Vec<[u8; 3]> {
-        let mut pixels = Vec::with_capacity((self.image_width * self.image_height) as usize);
-
-        for j in (0..self.image_height).rev() {
-            eprint!("\rScanlines remaining: {} ", j);
-            for i in 0..self.image_width {
-                let mut pixel_color = Color::new(0.0, 0.0, 0.0);
-                for _ in 0..self.samples_per_pixel {
-                    let u = (i as f64 + rand::random::<f64>()) / (self.image_width - 1) as f64;
-                    let v = (j as f64 + rand::random::<f64>()) / (self.image_height - 1) as f64;
-                    let r = self.get_ray(u, v);
-                    pixel_color += ray_color(&r, world, self.max_depth);
+    pub fn render_pixels(&self, world: &(dyn Hittable + Sync)) -> Vec<[u8; 3]> {
+        let pixels: Vec<[u8; 3]> = (0..self.image_height)
+            .into_par_iter()
+            .rev()
+            .flat_map(|j| {
+                let mut scanline_pixels = Vec::with_capacity(self.image_width as usize);
+                for i in 0..self.image_width {
+                    let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                    for _ in 0..self.samples_per_pixel {
+                        let u = (i as f64 + rand::random::<f64>()) / (self.image_width - 1) as f64;
+                        let v = (j as f64 + rand::random::<f64>()) / (self.image_height - 1) as f64;
+                        let r = self.get_ray(u, v);
+                        pixel_color += ray_color(&r, world, self.max_depth);
+                    }
+                    scanline_pixels.push(get_color_bytes(pixel_color, self.samples_per_pixel));
                 }
-                pixels.push(get_color_bytes(pixel_color, self.samples_per_pixel));
-            }
-        }
+                scanline_pixels
+            })
+            .collect();
         eprintln!("\nDone.                 ");
         pixels
     }
 
     // Formats the pixels as a PPM image (for the CLI).
-    pub fn render(&self, world: &dyn Hittable) -> Vec<u8> {
+    pub fn render(&self, world: &(dyn Hittable + Sync)) -> Vec<u8> {
         let pixels = self.render_pixels(world);
         let mut buffer =
             format!("P3\n{} {}\n255\n", self.image_width, self.image_height).into_bytes();
@@ -102,7 +107,7 @@ impl Camera {
     }
 
     // Formats the pixels as a flat RGBA array (for the Web/Canvas).
-    pub fn render_rgba(&self, world: &dyn Hittable) -> Vec<u8> {
+    pub fn render_rgba(&self, world: &(dyn Hittable + Sync)) -> Vec<u8> {
         let pixels = self.render_pixels(world);
         let mut buffer = Vec::with_capacity(pixels.len() * 4);
 
