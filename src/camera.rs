@@ -25,6 +25,7 @@ pub struct Camera {
 
 impl Camera {
     /// Creates a new, configurable camera.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         lookfrom: DVec3,
         lookat: DVec3,
@@ -147,7 +148,6 @@ impl Camera {
         let offset = self.u * rd.x + self.v * rd.y;
         let ray_time = rand::thread_rng().gen_range(0.0..1.0);
 
-
         Ray::new(
             self.origin + offset,
             self.lower_left_corner + s * self.horizontal + t * self.vertical - self.origin - offset,
@@ -160,7 +160,7 @@ impl Camera {
 /// This function uses recursion to simulate light bouncing between surfaces.
 fn ray_color(r: &Ray, world: &dyn Hittable, depth: u32) -> Color {
     // If we've exceeded the ray bounce limit, no more light is gathered.
-    if depth <= 0 {
+    if depth == 0 {
         return Color::new(0.0, 0.0, 0.0);
     }
 

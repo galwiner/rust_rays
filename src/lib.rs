@@ -3,12 +3,14 @@ pub mod scenes;
 pub mod texture;
 
 pub mod aabb;
-pub mod bvh;
 pub mod app;
+pub mod bvh;
 pub mod camera;
 pub mod hittable;
 pub mod hittable_list;
 pub mod material;
+pub mod perlin;
+pub mod quad;
 pub mod ray;
 pub mod sphere;
 

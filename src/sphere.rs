@@ -37,6 +37,15 @@ impl<M: Material> Sphere<M> {
     fn current_center(&self, time: f64) -> DVec3 {
         self.center + time * self.center_vec
     }
+
+    fn get_sphere_uv(p: DVec3) -> (f64, f64) {
+        let theta = (-p.y).acos();
+        let phi = (-p.z).atan2(p.x) + std::f64::consts::PI;
+
+        let u = phi / (2.0 * std::f64::consts::PI);
+        let v = theta / std::f64::consts::PI;
+        (u, v)
+    }
 }
 
 impl<M: Material + Send + Sync> Hittable for Sphere<M> {
@@ -66,6 +75,7 @@ impl<M: Material + Send + Sync> Hittable for Sphere<M> {
         let t = root;
         let p = r.at(t);
         let outward_normal = (p - current_center) / self.radius;
+        let (u, v) = Self::get_sphere_uv(outward_normal);
         let front_face = r.direction.dot(outward_normal) < 0.0;
         let normal = if front_face {
             outward_normal
@@ -79,8 +89,8 @@ impl<M: Material + Send + Sync> Hittable for Sphere<M> {
             t,
             
             
-            u: 0.0,
-            v: 0.0,
+            u,
+            v,
             front_face,
             mat: &self.mat,
             

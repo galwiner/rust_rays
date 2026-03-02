@@ -14,8 +14,12 @@ impl BvhNode {
         let axis = rand::thread_rng().gen_range(0..3);
 
         objects.sort_by(|a, b| {
-            let box_a = a.bounding_box(time0, time1).expect("No bounding box in BvhNode");
-            let box_b = b.bounding_box(time0, time1).expect("No bounding box in BvhNode");
+            let box_a = a
+                .bounding_box(time0, time1)
+                .expect("No bounding box in BvhNode");
+            let box_b = b
+                .bounding_box(time0, time1)
+                .expect("No bounding box in BvhNode");
             box_a.minimum[axis]
                 .partial_cmp(&box_b.minimum[axis])
                 .unwrap()
@@ -23,18 +27,18 @@ impl BvhNode {
 
         let len = objects.len();
         if len == 1 {
-            return objects.remove(0);
+            objects.remove(0)
         } else if len == 2 {
             let right = objects.pop().unwrap();
             let left = objects.pop().unwrap();
             let box_left = left.bounding_box(time0, time1).unwrap();
             let box_right = right.bounding_box(time0, time1).unwrap();
             let box_ = Aabb::surrounding_box(&box_left, &box_right);
-            return Box::new(BvhNode {
+            Box::new(BvhNode {
                 left,
                 right: Some(right),
                 box_,
-            });
+            })
         } else {
             let right_objects = objects.split_off(len / 2);
             let left = BvhNode::build(objects, time0, time1);
@@ -42,11 +46,11 @@ impl BvhNode {
             let box_left = left.bounding_box(time0, time1).unwrap();
             let box_right = right.bounding_box(time0, time1).unwrap();
             let box_ = Aabb::surrounding_box(&box_left, &box_right);
-            return Box::new(BvhNode {
+            Box::new(BvhNode {
                 left,
                 right: Some(right),
                 box_,
-            });
+            })
         }
     }
 }
@@ -59,7 +63,8 @@ impl Hittable for BvhNode {
 
         let hit_left = self.left.hit(r, ray_tmin, ray_tmax);
         let t_max_for_right = hit_left.as_ref().map_or(ray_tmax, |rec| rec.t);
-        let hit_right = self.right
+        let hit_right = self
+            .right
             .as_ref()
             .and_then(|right_node| right_node.hit(r, ray_tmin, t_max_for_right));
 
