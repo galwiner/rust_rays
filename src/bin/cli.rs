@@ -1,5 +1,8 @@
 use clap::{Parser, ValueEnum};
-use rust_rays::scenes::{earth, quads, random_scene, two_perlin_spheres, two_spheres};
+use rust_rays::scenes::{
+    cornell_box, earth, emissive_glass, quads, random_scene, simple_light, two_perlin_spheres,
+    two_spheres,
+};
 use std::io::{self, Write};
 use std::time::Instant;
 
@@ -17,6 +20,10 @@ struct Args {
     /// Output file
     #[arg(short, long, default_value = "image.ppm")]
     out: String,
+
+    /// Samples per pixel (overrides per-scene default)
+    #[arg(short = 'S', long)]
+    samples: Option<u32>,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, ValueEnum, Debug)]
@@ -26,6 +33,9 @@ enum SceneType {
     Earth,
     TwoPerlinSpheres,
     Quads,
+    SimpleLight,
+    EmissiveGlass,
+    CornellBox,
 }
 
 fn main() {
@@ -44,12 +54,13 @@ fn main() {
     let aspect_ratio = 16.0 / 9.0;
     let image_width: u32 = 1200;
     let image_height = ((image_width as f64 / aspect_ratio) as u32).max(1);
-    let samples_per_pixel = 500;
+    let samples_per_pixel = args.samples.unwrap_or(1000);
     let max_depth = 50;
 
     eprintln!("Building scene...");
 
     let (world, cam) = match selected_scene {
+        SceneType::CornellBox => cornell_box(1.0, 600, 600, samples_per_pixel, 50),
         SceneType::Random => random_scene(
             aspect_ratio,
             image_width,
@@ -79,6 +90,20 @@ fn main() {
             max_depth,
         ),
         SceneType::Quads => quads(
+            aspect_ratio,
+            image_width,
+            image_height,
+            samples_per_pixel,
+            max_depth,
+        ),
+        SceneType::SimpleLight => simple_light(
+            aspect_ratio,
+            image_width,
+            image_height,
+            samples_per_pixel,
+            max_depth,
+        ),
+        SceneType::EmissiveGlass => emissive_glass(
             aspect_ratio,
             image_width,
             image_height,

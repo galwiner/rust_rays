@@ -1,6 +1,6 @@
 use crate::camera::Camera;
 use crate::hittable_list::HittableList;
-use crate::material::{Dielectric, Lambertian, Metal};
+use crate::material::{Dielectric, DiffuseLight, EmissiveDielectric, Lambertian, Metal};
 use crate::quad::Quad;
 use crate::sphere::Sphere;
 use crate::texture::{CheckerTexture, ImageTexture, NoiseTexture};
@@ -301,4 +301,215 @@ pub fn quads(
     );
 
     (world, cam)
+}
+
+pub fn simple_light(
+    aspect_ratio: f64,
+    image_width: u32,
+    image_height: u32,
+    samples_per_pixel: u32,
+    max_depth: u32,
+) -> (HittableList, Camera) {
+    let mut world = HittableList::new();
+
+    let pertext = NoiseTexture::new(4.0);
+    world.add(Box::new(Sphere::new(
+        DVec3::new(0.0, -1000.0, 0.0),
+        1000.0,
+        Lambertian::new(Box::new(pertext)),
+    )));
+    world.add(Box::new(Sphere::new(
+        DVec3::new(0.0, 2.0, 0.0),
+        2.0,
+        Lambertian::new(Box::new(NoiseTexture::new(4.0))),
+    )));
+
+    let difflight = DiffuseLight::from_color(DVec3::new(4.0, 4.0, 4.0));
+    world.add(Box::new(Quad::new(
+        DVec3::new(3.0, 1.0, -2.0),
+        DVec3::new(2.0, 0.0, 0.0),
+        DVec3::new(0.0, 2.0, 0.0),
+        difflight,
+    )));
+
+    world.add(Box::new(Sphere::new(
+        DVec3::new(0.0, 7.0, 0.0),
+        2.0,
+        DiffuseLight::from_color(DVec3::new(4.0, 4.0, 4.0)),
+    )));
+
+    let cam = Camera::new(
+        DVec3::new(26.0, 3.0, 6.0),
+        DVec3::new(0.0, 2.0, 0.0),
+        DVec3::new(0.0, 1.0, 0.0),
+        20.0,
+        aspect_ratio,
+        0.0,
+        10.0,
+        image_width,
+        image_height,
+        samples_per_pixel,
+        max_depth,
+    );
+
+    (world, cam)
+}
+
+pub fn emissive_glass(
+    aspect_ratio: f64,
+    image_width: u32,
+    image_height: u32,
+    samples_per_pixel: u32,
+    max_depth: u32,
+) -> (HittableList, Camera) {
+    let mut world = HittableList::new();
+
+    // Checker ground — the distorted checker pattern shows refraction clearly
+    let checker = CheckerTexture::from_colors(
+        0.5,
+        DVec3::new(0.1, 0.1, 0.1),
+        DVec3::new(0.9, 0.9, 0.9),
+    );
+    world.add(Box::new(Sphere::new(
+        DVec3::new(0.0, -1000.0, 0.0),
+        1000.0,
+        Lambertian::new(Box::new(checker)),
+    )));
+
+    // Colored spheres behind the glass — their refracted images appear inside
+    world.add(Box::new(Sphere::new(
+        DVec3::new(-2.0, 1.0, -1.5),
+        0.7,
+        Lambertian::from_color(DVec3::new(0.8, 0.1, 0.1)),
+    )));
+    world.add(Box::new(Sphere::new(
+        DVec3::new(2.0, 1.0, -1.5),
+        0.7,
+        Lambertian::from_color(DVec3::new(0.1, 0.1, 0.8)),
+    )));
+
+    // The emissive glass sphere — emission lowered so refraction isn't washed out
+    world.add(Box::new(Sphere::new(
+        DVec3::new(0.0, 1.0, 0.0),
+        1.0,
+        EmissiveDielectric::from_color(1.5, DVec3::new(0.0, 0.05, 0.0)),
+    )));
+
+    // Metal sphere to catch reflected green light
+    world.add(Box::new(Sphere::new(
+        DVec3::new(3.0, 0.5, 1.0),
+        0.5,
+        Metal::new(DVec3::new(0.8, 0.8, 0.8), 0.0),
+    )));
+
+    let cam = Camera::new(
+        DVec3::new(0.0, 2.0, 6.0),
+        DVec3::new(0.0, 1.0, 0.0),
+        DVec3::new(0.0, 1.0, 0.0),
+        30.0,
+        aspect_ratio,
+        0.0,
+        10.0,
+        image_width,
+        image_height,
+        samples_per_pixel,
+        max_depth,
+    );
+
+    (world, cam)
+}
+
+pub fn cornell_box(
+    _aspect_ratio: f64,
+    image_width: u32,
+    image_height: u32,
+    samples_per_pixel: u32,
+    max_depth: u32,
+) -> (HittableList, Camera) {
+    let mut world = HittableList::new();
+
+    let red   = Lambertian::from_color(DVec3::new(0.65, 0.05, 0.05));
+    let green = Lambertian::from_color(DVec3::new(0.12, 0.45, 0.15));
+    let light = DiffuseLight::from_color(DVec3::new(15.0, 15.0, 15.0));
+    let white = DVec3::new(0.73, 0.73, 0.73);
+
+    // Cornell box walls (555 × 555 × 555)
+    world.add(Box::new(Quad::new(  // right wall (x=555) — green
+        DVec3::new(555.0, 0.0, 0.0),
+        DVec3::new(0.0, 555.0, 0.0),
+        DVec3::new(0.0, 0.0, 555.0),
+        green,
+    )));
+    world.add(Box::new(Quad::new(  // left wall (x=0) — red
+        DVec3::new(0.0, 0.0, 0.0),
+        DVec3::new(0.0, 555.0, 0.0),
+        DVec3::new(0.0, 0.0, 555.0),
+        red,
+    )));
+    world.add(Box::new(Quad::new(  // area light (y=554)
+        DVec3::new(343.0, 554.0, 332.0),
+        DVec3::new(-130.0, 0.0, 0.0),
+        DVec3::new(0.0, 0.0, -105.0),
+        light,
+    )));
+    world.add(Box::new(Quad::new(  // floor (y=0)
+        DVec3::new(0.0, 0.0, 0.0),
+        DVec3::new(555.0, 0.0, 0.0),
+        DVec3::new(0.0, 0.0, 555.0),
+        Lambertian::from_color(white),
+    )));
+    world.add(Box::new(Quad::new(  // ceiling (y=555)
+        DVec3::new(555.0, 555.0, 555.0),
+        DVec3::new(-555.0, 0.0, 0.0),
+        DVec3::new(0.0, 0.0, -555.0),
+        Lambertian::from_color(white),
+    )));
+    world.add(Box::new(Quad::new(  // back wall (z=555)
+        DVec3::new(0.0, 0.0, 555.0),
+        DVec3::new(555.0, 0.0, 0.0),
+        DVec3::new(0.0, 555.0, 0.0),
+        Lambertian::from_color(white),
+    )));
+
+    // Short box (roughly 165 × 165 × 165)
+    add_box(&mut world, DVec3::new(130.0, 0.0, 65.0), DVec3::new(295.0, 165.0, 230.0), white);
+    // Tall box (roughly 165 × 330 × 165)
+    add_box(&mut world, DVec3::new(265.0, 0.0, 295.0), DVec3::new(430.0, 330.0, 460.0), white);
+
+    let cam = Camera::new(
+        DVec3::new(278.0, 278.0, -800.0),
+        DVec3::new(278.0, 278.0, 0.0),
+        DVec3::new(0.0, 1.0, 0.0),
+        40.0,
+        1.0, // square image
+        0.0,
+        1.0,
+        image_width,
+        image_height,
+        samples_per_pixel,
+        max_depth,
+    );
+
+    (world, cam)
+}
+
+/// Adds an axis-aligned box (6 quads) to the world, with outward-facing normals.
+fn add_box(world: &mut HittableList, a: DVec3, b: DVec3, color: DVec3) {
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let dz = b.z - a.z;
+    let m = || Lambertian::from_color(color);
+
+    // front  (z=a.z, normal -z): u×v = (0,dy,0)×(dx,0,0) = (0,0,-dy·dx)
+    world.add(Box::new(Quad::new(a,                          DVec3::new(0.0, dy, 0.0), DVec3::new(dx, 0.0, 0.0),  m())));
+    // back   (z=b.z, normal +z): u×v = (dx,0,0)×(0,dy,0) = (0,0,dx·dy)
+    world.add(Box::new(Quad::new(DVec3::new(a.x, a.y, b.z), DVec3::new(dx, 0.0, 0.0), DVec3::new(0.0, dy, 0.0),  m())));
+    // left   (x=a.x, normal -x): u×v = (0,0,dz)×(0,dy,0) = (-dz·dy,0,0)
+    world.add(Box::new(Quad::new(a,                          DVec3::new(0.0, 0.0, dz), DVec3::new(0.0, dy, 0.0),  m())));
+    // right  (x=b.x, normal +x): u×v = (0,dy,0)×(0,0,dz) = (dy·dz,0,0)
+    world.add(Box::new(Quad::new(DVec3::new(b.x, a.y, a.z), DVec3::new(0.0, dy, 0.0), DVec3::new(0.0, 0.0, dz),  m())));
+    // bottom (y=a.y, normal -y): u×v = (dx,0,0)×(0,0,dz) = (0,-dx·dz,0)
+    world.add(Box::new(Quad::new(a,                          DVec3::new(dx, 0.0, 0.0), DVec3::new(0.0, 0.0, dz),  m())));
+    // top    (y=b.y, normal +y): u×v = (0,0,dz)×(dx,0,0) = (0,dz·dx,0)
+    world.add(Box::new(Quad::new(DVec3::new(a.x, b.y, a.z), DVec3::new(0.0, 0.0, dz), DVec3::new(dx, 0.0, 0.0),  m())));
 }

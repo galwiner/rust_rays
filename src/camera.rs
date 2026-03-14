@@ -166,23 +166,21 @@ fn ray_color(r: &Ray, world: &dyn Hittable, depth: u32) -> Color {
 
     // Use a small t_min (0.001) to avoid "shadow acne"
     if let Some(rec) = world.hit(r, 0.001, f64::INFINITY) {
-        // Defer scattering logic to the material of the object we hit.
+        let emitted = if rec.front_face {
+            rec.mat.emitted(rec.u, rec.v, rec.p)
+        } else {
+            Color::ZERO
+        };
+
         if let Some((attenuation, scattered)) = rec.mat.scatter(r, &rec) {
-            // Recursively call ray_color with the new scattered ray and apply attenuation.
-            return attenuation * ray_color(&scattered, world, depth - 1);
+            return emitted + attenuation * ray_color(&scattered, world, depth - 1);
         }
-        // If the material absorbs the ray (scatter returns None), the color is black.
-        return Color::new(0.0, 0.0, 0.0);
+        // If the material absorbs the ray (scatter returns None), just return the emitted color.
+        return emitted;
     }
 
-    // If the ray hits nothing, return the background color.
-    let unit_direction = r.direction.normalize();
-    let a = 0.5 * (unit_direction.y + 1.0);
-
-    let white = Color::new(1.0, 1.0, 1.0);
-    let blue = Color::new(0.5, 0.7, 1.0);
-
-    (1.0 - a) * white + a * blue
+    // If the ray hits nothing, return the background color (black).
+    Color::new(0.0, 0.0, 0.0)
 }
 
 // Converts a float color into 3 bytes (RGB), applying gamma correction.

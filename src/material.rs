@@ -8,7 +8,13 @@ pub type Color = DVec3;
 
 // The core Material trait that all materials must implement.
 pub trait Material: Send + Sync {
-    fn scatter(&self, r_in: &Ray, rec: &HitRecord) -> Option<(Color, Ray)>;
+    fn scatter(&self, r_in: &Ray, rec: &HitRecord) -> Option<(Color, Ray)> {
+        None
+    }
+
+    fn emitted(&self, _u: f64, _v: f64, _p: DVec3) -> Color {
+        Color::new(0.0, 0.0, 0.0)
+    }
 }
 
 // --- Lambertian (Matte) Material ---
@@ -120,6 +126,57 @@ impl Material for Dielectric {
     }
 }
 
+// --- Emissive Dielectric (Glowing Glass) Material ---
+pub struct EmissiveDielectric {
+    ir: f64,
+    emit: Box<dyn Texture>,
+}
+
+impl EmissiveDielectric {
+    pub fn new(ir: f64, emit: Box<dyn Texture>) -> Self {
+        Self { ir, emit }
+    }
+
+    pub fn from_color(ir: f64, color: Color) -> Self {
+        Self {
+            ir,
+            emit: Box::new(SolidColor::new(color)),
+        }
+    }
+}
+
+impl Material for EmissiveDielectric {
+    fn scatter(&self, r_in: &Ray, rec: &HitRecord) -> Option<(Color, Ray)> {
+        let attenuation = Color::new(1.0, 1.0, 1.0);
+        let refraction_ratio = if rec.front_face {
+            1.0 / self.ir
+        } else {
+            self.ir
+        };
+
+        let unit_direction = r_in.direction.normalize();
+        let cos_theta = (-unit_direction).dot(rec.normal).min(1.0);
+        let sin_theta = (1.0 - cos_theta * cos_theta).sqrt();
+
+        let cannot_refract = refraction_ratio * sin_theta > 1.0;
+        let mut rng = rand::thread_rng();
+
+        let direction =
+            if cannot_refract || reflectance(cos_theta, refraction_ratio) > rng.gen::<f64>() {
+                reflect(unit_direction, rec.normal)
+            } else {
+                refract(unit_direction, rec.normal, refraction_ratio)
+            };
+
+        let scattered = Ray::new(rec.p, direction, r_in.time);
+        Some((attenuation, scattered))
+    }
+
+    fn emitted(&self, u: f64, v: f64, p: DVec3) -> Color {
+        self.emit.value(u, v, p)
+    }
+}
+
 // --- Utility Functions ---
 
 // Helper for metal reflection
@@ -157,4 +214,27 @@ fn random_in_unit_sphere() -> DVec3 {
 
 fn random_unit_vector() -> DVec3 {
     random_in_unit_sphere().normalize()
+}
+
+// --- Emissive (Light) Material ---
+pub struct DiffuseLight {
+    emit: Box<dyn Texture>,
+}
+
+impl DiffuseLight {
+    pub fn new(emit: Box<dyn Texture>) -> Self {
+        Self { emit }
+    }
+
+    pub fn from_color(c: Color) -> Self {
+        Self {
+            emit: Box::new(SolidColor::new(c)),
+        }
+    }
+}
+
+impl Material for DiffuseLight {
+    fn emitted(&self, u: f64, v: f64, p: DVec3) -> Color {
+        self.emit.value(u, v, p)
+    }
 }
