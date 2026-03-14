@@ -1,0 +1,16 @@
+--- src/bin/cli.rs
++++ src/bin/cli.rs
+@@ -6,8 +6,13 @@
+ #[derive(Parser, Debug)]
+ #[command(author, version, about, long_about = None)]
+ struct Args {
++    /// List all available scenes and exit
++    #[arg(long)]
++    list_scenes: bool,
++
+     /// The scene to render
+-    #[arg(short, long, default_value = "random")]
++    #[arg(short, long, required_unless_present = "list_scenes")]
+     scene: SceneType,
+ 
+     /// Output file
